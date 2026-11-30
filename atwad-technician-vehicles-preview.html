@@ -241,6 +241,7 @@ body{font-family:'Cairo',sans-serif;background:#F1F5F9;color:var(--slate);min-he
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
 <script src="atwad-firebase.js"></script>
 <script src="atwad-auth.js"></script>
+<script src="atwad-veh-gate.js"></script>
 <!-- قوائم الإغلاق الثلاث — مشتركة مع صفحة الإدارة -->
 <script src="atwad-closing.js"></script>
 <!-- محرّك مطابقة الديون: الفني لا يرى منه إلا المطابق بالهاتف -->
@@ -307,6 +308,7 @@ body{font-family:'Cairo',sans-serif;background:#F1F5F9;color:var(--slate);min-he
      لأنها لا تجد عناصرها في الصفحة. -->
 
 <!-- فحص المركبة الأسبوعي — يُبنى من مسار vehicles ولا يظهر إن لم تُسند مركبة -->
+<div id="vehSvcBanner" style="display:none;margin:0 0 10px;"></div>
 <div id="vehWrap"></div>
 
 <!-- FILTER TABS -->
@@ -1488,8 +1490,12 @@ function markDone(id, source, fbKey) {
     if(w && w.scrollIntoView) w.scrollIntoView({ behavior:'smooth', block:'center' });
     return;
   }
-  // القائمة أولاً، ثم القبض — لا يُسجَّل قبضٌ بلا فحص
-  openClosingModal(id, source, fbKey);
+  // الصيانة الدورية (زيت/ورشة) عبر البوابة المشتركة — تمنع عند التجاوز في وضع «منع»
+  AtwadVehGate.guard({ tech: String(currentTechAr || currentTech || '').trim(), lang: LANG }).then(function(ok){
+    if(!ok) return;
+    // القائمة أولاً، ثم القبض — لا يُسجَّل قبضٌ بلا فحص
+    openClosingModal(id, source, fbKey);
+  });
 }
 
 // المسار القديم — يُبقى للرجوع إليه إن لزم (لا يُستدعى الآن)
@@ -1649,6 +1655,12 @@ function vehRender(){
   var wrap = document.getElementById('vehWrap');
   if(!wrap) return;
   var ids = vehForTech();
+  // شريط الصيانة الدورية (زيت/ورشة): اقترب = تنبيه، تجاوز = منع مع زر التسجيل
+  if(window.AtwadVehGate){
+    AtwadVehGate.reset();
+    AtwadVehGate.banner(document.getElementById('vehSvcBanner'),
+      { tech: String(currentTechAr || currentTech || '').trim(), lang: LANG });
+  }
   if(!ids.length){ wrap.innerHTML = ''; return; }
   /* باسم مَن يُسجَّل الفحص: الحساب مشترك بين الفنيين،
      فالاسم المختار أعلى الصفحة هو ما يُحفظ في السجل. */

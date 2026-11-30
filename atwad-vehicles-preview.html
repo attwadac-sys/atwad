@@ -249,11 +249,12 @@ textarea{min-height:52px;resize:vertical;}
     </div>
     <div class="row">
       <div><label>تنبيه مبكر قبل (كم)</label><input id="stWarn" type="number" value="500"></div>
+      <div><label>جوال الإدارة للتنبيهات (واتساب)</label><input id="stAdminPhone" type="tel" placeholder="9665xxxxxxxx" inputmode="numeric"></div>
       <div>
         <label>إلزام الفني</label>
         <select id="stEnforce">
           <option value="notify">تنبيه فقط مع تسجيل المتأخر</option>
-          <option value="block">منع أي تسجيل عند التأخر (إغلاق زيارة، قبض، عميل بلا موعد، بنزين)</option>
+          <option value="block">منع أي تسجيل عند التأخر — فحص أسبوعي أو زيت/ورشة متجاوز (إغلاق زيارة، قبض، عميل بلا موعد، بنزين)</option>
         </select>
       </div>
     </div>
@@ -425,6 +426,15 @@ function esc(s){
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+/* تاريخ صيانة قد يحمل «·اسم الفني» إن سجّله الفني من بوابة المنع قبل أن تُدخل التكلفة */
+function fmtSvcDate(d){
+  d = String(d || '');
+  if(!d) return '—';
+  var i = d.indexOf('·');
+  if(i === -1) return esc(d);
+  return esc(d.slice(0, i)) + ' <span style="color:#B45309;font-size:11px;">🟡 سجّله ' + esc(d.slice(i + 1)) + '</span>';
+}
+
 /* حالة المركبة بحسب ما تبقّى حتى تغيير الزيت */
 function vehState(v){
   var odo = num(v.odometer), oil = num(v.lastOilKm);
@@ -439,15 +449,34 @@ function vehState(v){
 
 function renderAlerts(){
   var box = document.getElementById('alerts');
-  var over = [], due = [], noData = [];
+  var over = [], due = [], noData = [], shopOver = [], shopDue = [], pending = [];
   for(var id in VEHICLES){
     if(!Object.prototype.hasOwnProperty.call(VEHICLES, id)) continue;
     var v = VEHICLES[id], s = vehState(v);
     if(s.key === 'over')      over.push(v.name + ' (' + (v.driver || 'بلا مسؤول') + ')');
     else if(s.key === 'due')  due.push(v.name);
     else if(s.key === 'none') noData.push(v.name);
+    // فحص الورشة كل shopKm — يُحسب فقط لمن سُجّل له فحص ورشة سابق
+    if(num(v.odometer) && num(v.lastShopKm)){
+      var shopLeft = SETTINGS.shopKm - (num(v.odometer) - num(v.lastShopKm));
+      if(shopLeft <= 0) shopOver.push(v.name + ' (متأخر ' + km(-shopLeft) + ' كم)');
+      else if(shopLeft <= SETTINGS.warnKm) shopDue.push(v.name + ' (بقي ' + km(shopLeft) + ' كم)');
+    }
+    // قيد سجّله الفني من بوابة المنع (التاريخ يحمل «·اسم») — التكلفة لم تُدخل بعد
+    if(String(v.lastOilDate || '').indexOf('·') !== -1)  pending.push('زيت ' + v.name + ' — ' + v.lastOilDate.split('·')[1]);
+    if(String(v.lastShopDate || '').indexOf('·') !== -1) pending.push('ورشة ' + v.name + ' — ' + v.lastShopDate.split('·')[1]);
   }
   var html = '';
+  if(pending.length){
+    html += '<div class="alert warn">🟡 سجّله الفني وبانتظار إدخال التكلفة من «تسجيل صيانة»: ' + esc(pending.join(' · ')) +
+            '<br>إن أُرفقت فاتورة فصورتها في «الفحوصات» بتاريخ التسجيل.</div>';
+  }
+  if(shopOver.length){
+    html += '<div class="alert bad">⛔ تجاوزت موعد فحص الورشة: ' + esc(shopOver.join(' · ')) + '</div>';
+  }
+  if(shopDue.length){
+    html += '<div class="alert warn">⚠️ اقترب موعد فحص الورشة: ' + esc(shopDue.join(' · ')) + '</div>';
+  }
   if(over.length){
     html += '<div class="alert bad">⛔ تجاوزت موعد تغيير الزيت: ' + esc(over.join(' · ')) +
             '<br>هذا هو الإهمال الذي كلّف توضيب ماكينة — عالجه اليوم.</div>';
@@ -503,7 +532,7 @@ function renderVehicles(){
       '<div class="veh-grid">' +
         '<div class="cell"><div class="k">الممشى الحالي</div><div class="v">' + km(v.odometer) + ' كم</div></div>' +
         '<div class="cell"><div class="k">آخر تغيير زيت</div><div class="v">' + km(v.lastOilKm) + ' كم</div></div>' +
-        '<div class="cell"><div class="k">تاريخ آخر زيت</div><div class="v">' + esc(v.lastOilDate || '—') + '</div></div>' +
+        '<div class="cell"><div class="k">تاريخ آخر زيت</div><div class="v">' + fmtSvcDate(v.lastOilDate) + '</div></div>' +
         '<div class="cell"><div class="k">تكلفة ١٢ شهراً</div><div class="v">' + km(yearCost(id)) + ' ريال</div></div>' +
       '</div>' +
       '<div class="bar ' + s.key + '"><div style="width:' + s.pct + '%"></div></div>' +
@@ -1142,6 +1171,7 @@ function loadAll(){
     document.getElementById('stWarn').value = SETTINGS.warnKm;
     document.getElementById('stEnforce').value = SETTINGS.enforce;
     SETTINGS.defaultVehicleId = (v && v.defaultVehicleId) || '';
+    document.getElementById('stAdminPhone').value = (v && v.adminPhone) || '';
     SETTINGS.dueDay = (v && v.dueDay !== undefined && v.dueDay !== null) ? num(v.dueDay) : 6;
     document.getElementById('stDueDay').value = String(SETTINGS.dueDay);
     return db.ref('vehicles').once('value');
@@ -1254,6 +1284,7 @@ document.getElementById('stSave').addEventListener('click', function(){
     enforce: document.getElementById('stEnforce').value,
     defaultVehicleId: String(document.getElementById('stDefVeh').value || ''),
     dueDay: num(document.getElementById('stDueDay').value),
+    adminPhone: String(document.getElementById('stAdminPhone').value || '').replace(/[^0-9]/g, ''),
     updatedAt: new Date().toISOString()
   };
   var btn = this;
