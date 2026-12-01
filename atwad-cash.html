@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الصندوق والعهدة — أطواد</title>
+<link rel="icon" href="favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#0A2540;--sky:#38BDF8;--ice:#E2E8F0;--mist:#64748B;--frost:#F8FAFC;
+  --cash:#059669;--bank:#2563EB;--tech:#B45309;--bad:#B91C1C;}
+*{box-sizing:border-box;}
+body{margin:0;background:#F1F5F9;font-family:'Tajawal',sans-serif;color:var(--deep);padding:18px 0 90px;}
+.wrap{max-width:900px;margin:0 auto;
+  padding-left:max(14px,env(safe-area-inset-left,0px));
+  padding-right:max(14px,env(safe-area-inset-right,0px));}
+h1{font-size:23px;margin:0 0 6px;}
+.sub{font-size:13.5px;color:var(--mist);line-height:1.9;margin-bottom:16px;}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+.pill{font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;background:#E0F2FE;color:#075985;}
+.pill.off{background:#FEE2E2;color:#991B1B;}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px;margin-bottom:16px;}
+.card{background:#fff;border:1.5px solid var(--ice);border-radius:16px;padding:16px 17px;border-top-width:4px;}
+.card.c{border-top-color:var(--cash);} .card.b{border-top-color:var(--bank);} .card.t{border-top-color:var(--tech);}
+.card .lbl{font-size:13px;color:var(--mist);font-weight:700;}
+.card .val{font-size:26px;font-weight:800;margin:4px 0 9px;direction:ltr;text-align:right;
+  font-variant-numeric:tabular-nums;}
+.card.c .val{color:var(--cash);} .card.b .val{color:var(--bank);} .card.t .val{color:var(--tech);}
+.card .ln{font-size:12.5px;color:var(--mist);line-height:2;display:flex;justify-content:space-between;
+  border-top:1px dashed var(--ice);padding-top:5px;gap:10px;}
+.card .ln b{font-weight:700;color:var(--deep);direction:ltr;font-variant-numeric:tabular-nums;}
+
+.bar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+.mini{font-family:'Tajawal',sans-serif;font-size:13.5px;font-weight:700;border:1.5px solid var(--ice);
+  border-radius:11px;padding:10px 15px;cursor:pointer;background:#fff;color:var(--deep);}
+.mini.go{background:var(--deep);color:#fff;border-color:var(--deep);}
+.mini:disabled{opacity:.45;cursor:default;}
+
+.note{background:#FFFBEB;border:1.5px solid #FDE68A;border-radius:13px;padding:13px 15px;
+  font-size:13px;line-height:1.95;color:#78350F;margin-bottom:16px;}
+
+h2{font-size:17px;margin:22px 0 10px;}
+.row{background:#fff;border:1.5px solid var(--ice);border-radius:13px;padding:11px 14px;margin-bottom:8px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.row .who{flex:1 1 190px;min-width:0;}
+.row .who b{font-size:14.5px;font-weight:800;display:block;}
+.row .who .meta{font-size:11.5px;color:var(--mist);margin-top:2px;line-height:1.7;}
+.row .amt{font-size:16px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.row .del{font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;border:1.5px solid var(--ice);
+  background:var(--frost);color:var(--mist);border-radius:9px;padding:6px 11px;cursor:pointer;}
+.arrow{font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;background:#EFF6FF;color:#1E40AF;
+  white-space:nowrap;}
+.empty{text-align:center;padding:30px 16px;color:var(--mist);font-size:14px;
+  background:#fff;border:1.5px dashed var(--ice);border-radius:14px;}
+
+.ov{position:fixed;inset:0;background:rgba(12,59,94,.55);display:none;z-index:1200;
+  align-items:center;justify-content:center;padding:16px;}
+.ov.show{display:flex;}
+.sheet{background:#fff;width:100%;max-width:440px;border-radius:18px;padding:20px 18px 22px;
+  max-height:92vh;overflow-y:auto;}
+.sheet h3{margin:0 0 4px;font-size:18px;}
+.sheet .hint{font-size:12.5px;color:var(--mist);line-height:1.85;margin:0 0 14px;}
+.f{margin-bottom:11px;}
+.f label{display:block;font-size:12.5px;font-weight:700;color:var(--mist);margin-bottom:5px;}
+.f input,.f select{width:100%;font-family:'Tajawal',sans-serif;font-size:15px;border:1.5px solid var(--ice);
+  border-radius:11px;padding:11px 12px;color:var(--deep);background:#fff;}
+.f input:focus,.f select:focus{outline:none;border-color:var(--sky);}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btns{display:grid;gap:9px;margin-top:6px;}
+.btns button{font-family:'Tajawal',sans-serif;font-size:15px;font-weight:700;border:0;border-radius:12px;
+  padding:13px;cursor:pointer;}
+.bgo{background:var(--deep);color:#fff;}
+.bx{background:#fff;color:var(--mist);border:1.5px solid var(--ice);}
+.toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--deep);color:#fff;
+  padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:700;z-index:1300;display:none;max-width:90vw;}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="atwad-firebase.js"></script>
+<script src="atwad-auth.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>💰 الصندوق والعهدة</h1>
+    <span class="pill" id="pill">…</span>
+  </div>
+  <div class="sub">
+    فصلُ النقد عن البنك داخل دفترٍ واحد: كلُّ قيدٍ يذهب إلى صندوقه بحسب طريقة القبض،
+    وما ينتقل بينهما يُسجَّل نقلاً لا إيراداً — فلا يُحسب مرّتين.
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="note">
+    <b>الرصيدُ هنا تراكميٌّ منذ أوّل قيد، لا شهريّ.</b>
+    وما لم يُسجَّل نقلُه يبقى محسوباً في الصندوق — فإن سلّمك فنيٌّ مالاً أو أودعتَه أنت،
+    سجّله هنا، وإلا ظهر النقدُ أكثر مما هو في الواقع.
+  </div>
+
+  <div class="bar">
+    <button class="mini go" id="addBtn">➕ تسجيل نقل</button>
+    <button class="mini" id="reloadBtn">↻ تحديث</button>
+  </div>
+
+  <h2>سجلّ النقل</h2>
+  <div id="list"></div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="sheet">
+    <h3>تسجيل نقل</h3>
+    <p class="hint">النقلُ لا يُحسب إيراداً ولا مصروفاً — إنما يُحرّك المال من صندوقٍ إلى آخر.</p>
+    <div class="two">
+      <div class="f"><label>من</label><select id="fFrom"></select></div>
+      <div class="f"><label>إلى</label><select id="fTo"></select></div>
+    </div>
+    <div class="two">
+      <div class="f">
+        <label>المبلغ *</label>
+        <input type="number" inputmode="decimal" min="1" step="1" id="fAmt" placeholder="0" style="direction:ltr;text-align:center;font-weight:800;">
+      </div>
+      <div class="f"><label>التاريخ</label><input type="date" id="fDate" style="direction:ltr;"></div>
+    </div>
+    <div class="f">
+      <label>بيان (اختياري)</label>
+      <input type="text" id="fDesc" placeholder="مثال: سلّمني أحمد حصيلة الأسبوع">
+    </div>
+    <div class="btns">
+      <button class="bgo" id="saveBtn">حفظ النقل</button>
+      <button class="bx"  id="cancelBtn">إلغاء</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="atwad-nav.js"></script>
+<script>
+var ADMIN_UID = 'NU8g25megKefUOBQGvfkVtBOw802';
+
+var rdb = null;
+var allTx = {};
+var techs = [];          /* [{key, name}] تُقرأ من قاعدة البيانات */
+
+function el(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function fmt(n){ return Number(Math.round(n * 100) / 100).toLocaleString('en-US', {maximumFractionDigits:2}); }
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toast(m){
+  var t = el('toast'); t.textContent = m; t.style.display = 'block';
+  window.setTimeout(function(){ t.style.display = 'none'; }, 3200);
+}
+
+/* الحالة كما تطبّقها صفحة المالية: المعلّق غير مدفوع، والملغى والمسوّى لا يُحسبان */
+function normStatus(s){
+  var v = String(s || 'مدفوع').trim();
+  return v === 'معلق' ? 'غير مدفوع' : v;
+}
+function collected(e){
+  var s = normStatus(e.status);
+  if(s === 'ملغي' || s === 'مسوى') return 0;
+  if(s === 'مدفوع') return num(e.amount);
+  if(s === 'مدفوع جزئياً') return num(e.paidAmount);
+  return 0;
+}
+function isCash(e){ return String(e.method || '') === 'كاش'; }
+function isBank(e){ return String(e.method || '') === 'تحويل'; }
+
+/* صاحبُ القيد: يُطابَق اسمُ المنشئ على أسماء الفنيين ومفاتيحهم */
+function techOf(e){
+  var who = String(e.createdBy || '').trim();
+  if(!who) return '';
+  for(var i = 0; i < techs.length; i++){
+    if(who === techs[i].name || who === techs[i].key) return techs[i].key;
+  }
+  return '';
+}
+
+function fundName(id){
+  if(id === 'cash') return 'النقد عندك';
+  if(id === 'bank') return 'حساب البنك';
+  for(var i = 0; i < techs.length; i++){ if(techs[i].key === id) return 'عهدة ' + techs[i].name; }
+  return id;
+}
+
+function compute(){
+  var s = {
+    cIn:0, cOut:0, bIn:0, bOut:0,
+    cashToBank:0, bankToCash:0,
+    per:{}, transfers:[]
+  };
+  var i, k, e;
+  for(i = 0; i < techs.length; i++){
+    s.per[techs[i].key] = { name: techs[i].name, inn:0, out:0, gave:0 };
+  }
+
+  for(k in allTx){
+    if(!Object.prototype.hasOwnProperty.call(allTx, k)) continue;
+    e = allTx[k] || {};
+    var t = techOf(e);
+
+    if(e.type === 'income'){
+      var got = collected(e);
+      if(isCash(e)){
+        s.cIn += got;
+        if(t && s.per[t]) s.per[t].inn += got;
+      } else if(isBank(e)){ s.bIn += got; }
+
+    } else if(e.type === 'expense'){
+      var amt = num(e.amount);
+      if(isCash(e)){
+        s.cOut += amt;
+        if(t && s.per[t]) s.per[t].out += amt;
+      } else if(isBank(e)){ s.bOut += amt; }
+
+    } else if(e.type === 'transfer'){
+      s.transfers.push({ key:k, v:e });
+      var a = num(e.amount);
+      if(s.per[e.from]) s.per[e.from].gave += a;
+      if(e.to === 'bank' && e.from !== 'bank') s.cashToBank += a;
+      if(e.from === 'bank' && e.to !== 'bank') s.bankToCash += a;
+    }
+  }
+
+  s.cash = s.cIn - s.cOut - s.cashToBank + s.bankToCash;
+  s.bank = s.bIn - s.bOut + s.cashToBank - s.bankToCash;
+  return s;
+}
+
+function cardHtml(cls, lbl, val, lines){
+  var h = '<div class="card ' + cls + '"><div class="lbl">' + lbl + '</div>' +
+          '<div class="val">' + fmt(val) + ' ﷼</div>';
+  for(var i = 0; i < lines.length; i++){
+    h += '<div class="ln"><span>' + lines[i][0] + '</span><b>' + lines[i][1] + '</b></div>';
+  }
+  return h + '</div>';
+}
+
+function render(){
+  var s = compute();
+
+  var h = '';
+  h += cardHtml('c', '💵 النقد — مجموع ما في الأيدي', s.cash, [
+    ['قُبِض نقداً', fmt(s.cIn)],
+    ['صُرف نقداً', '−' + fmt(s.cOut)],
+    ['أُودع في البنك', '−' + fmt(s.cashToBank)]
+  ]);
+  h += cardHtml('b', '🏦 البنك — حساب المؤسسة', s.bank, [
+    ['وصل تحويلاً', fmt(s.bIn)],
+    ['صُرف منه', '−' + fmt(s.bOut)],
+    ['أُودع فيه نقداً', '+' + fmt(s.cashToBank)]
+  ]);
+  for(var i = 0; i < techs.length; i++){
+    var p = s.per[techs[i].key];
+    if(!p) continue;
+    h += cardHtml('t', '👷 عهدة ' + esc(p.name), p.inn - p.out - p.gave, [
+      ['قبض نقداً', fmt(p.inn)],
+      ['صرف من العهدة', '−' + fmt(p.out)],
+      ['سلّم أو أودع', '−' + fmt(p.gave)]
+    ]);
+  }
+  el('cards').innerHTML = h;
+
+  var host = el('list');
+  if(!s.transfers.length){
+    host.innerHTML = '<div class="empty">لم يُسجَّل نقلٌ بعد — ولهذا يظهر النقدُ كاملاً في الصندوق.</div>';
+    return;
+  }
+  s.transfers.sort(function(a, b){
+    var x = String(a.v.date || ''), y = String(b.v.date || '');
+    return x < y ? 1 : (x > y ? -1 : 0);
+  });
+
+  var html = '';
+  for(var j = 0; j < s.transfers.length; j++){
+    var t = s.transfers[j], v = t.v;
+    html += '<div class="row">' +
+      '<div class="who"><b>' + esc(v.desc || 'نقل') + '</b>' +
+        '<div class="meta">' + esc(v.date || '') +
+        (v.createdBy ? ' · سجّله ' + esc(v.createdBy) : '') + '</div></div>' +
+      '<span class="arrow">' + esc(fundName(v.from)) + ' ← ' + esc(fundName(v.to)) + '</span>' +
+      '<div class="amt">' + fmt(num(v.amount)) + ' ﷼</div>' +
+      '<button class="del" data-k="' + esc(t.key) + '">حذف</button>' +
+    '</div>';
+  }
+  host.innerHTML = html;
+
+  var dels = host.querySelectorAll('button[data-k]');
+  for(var d = 0; d < dels.length; d++){ dels[d].addEventListener('click', onDelete); }
+}
+
+function onDelete(ev){
+  var key = ev.currentTarget.getAttribute('data-k');
+  var v = allTx[key] || {};
+  if(!window.confirm('حذفُ نقلٍ بمبلغ ' + fmt(num(v.amount)) + ' ريالاً؟\n\nيعود المالُ إلى صندوقه الأوّل.')) return;
+  ev.currentTarget.disabled = true;
+  rdb.ref('transactions/' + key).remove().then(function(){
+    delete allTx[key];
+    render();
+    toast('🗑 حُذف النقل');
+  }).catch(function(err){
+    ev.currentTarget.disabled = false;
+    console.error('[cash] تعذّر الحذف:', err);
+    toast('⛔ تعذّر الحذف: ' + String((err && err.message) || err));
+  });
+}
+
+function fillFunds(){
+  var opts = '';
+  for(var i = 0; i < techs.length; i++){
+    opts += '<option value="' + esc(techs[i].key) + '">عهدة ' + esc(techs[i].name) + '</option>';
+  }
+  opts += '<option value="cash">النقد عندك</option>';
+  opts += '<option value="bank">حساب البنك</option>';
+  el('fFrom').innerHTML = opts;
+  el('fTo').innerHTML = '<option value="cash">النقد عندك</option><option value="bank">حساب البنك</option>';
+}
+
+function openSheet(){
+  el('fAmt').value = '';
+  el('fDesc').value = '';
+  el('fDate').value = (new Date()).toISOString().slice(0, 10);
+  el('fTo').value = 'cash';
+  el('ov').classList.add('show');
+  el('fAmt').focus();
+}
+function closeSheet(){ el('ov').classList.remove('show'); }
+
+function saveTransfer(){
+  if(!rdb){ toast('⛔ لا اتصال بفَيَربيس'); return; }
+  var from = el('fFrom').value, to = el('fTo').value;
+  if(from === to){ toast('⛔ المصدر والوجهة واحد'); return; }
+  var amt = num(el('fAmt').value);
+  if(!(amt > 0)){ toast('⛔ اكتب مبلغاً صحيحاً'); el('fAmt').focus(); return; }
+
+  var date = el('fDate').value || (new Date()).toISOString().slice(0, 10);
+  var desc = String(el('fDesc').value || '').trim();
+  if(!desc){ desc = 'نقل من ' + fundName(from) + ' إلى ' + fundName(to); }
+
+  var rec = {
+    type: 'transfer',
+    amount: amt,
+    date: date,
+    from: from,
+    to: to,
+    desc: desc,
+    category: 'نقل بين الصناديق',
+    createdBy: 'الإدارة',
+    createdAt: (new Date()).toISOString(),
+    id: 'TR' + Date.now().toString().slice(-7)
+  };
+
+  el('saveBtn').disabled = true;
+  var ref = rdb.ref('transactions').push();
+  ref.set(rec).then(function(){
+    el('saveBtn').disabled = false;
+    allTx[ref.key] = rec;
+    closeSheet();
+    render();
+    toast('✅ سُجّل النقل — ' + fmt(amt) + ' ﷼');
+  }).catch(function(err){
+    el('saveBtn').disabled = false;
+    console.error('[cash] تعذّرت الكتابة:', err);
+    toast('⛔ تعذّرت الكتابة: ' + String((err && err.message) || err));
+  });
+}
+
+function loadAll(){
+  el('list').innerHTML = '<div class="empty">يقرأ القيود…</div>';
+  rdb.ref('technicians').once('value').then(function(ts){
+    var t = ts.val() || {}, k;
+    techs = [];
+    for(k in t){
+      if(!Object.prototype.hasOwnProperty.call(t, k)) continue;
+      var v = t[k] || {};
+      techs.push({ key: k, name: String(v.displayName || k) });
+    }
+    if(!techs.length) techs = [{ key:'Abrar', name:'أحمد' }];
+    fillFunds();
+    return rdb.ref('transactions').once('value');
+  }).then(function(snap){
+    allTx = snap.val() || {};
+    render();
+  }).catch(function(err){
+    console.error('[cash] تعذّرت القراءة:', err);
+    el('list').innerHTML = '<div class="empty">⛔ تعذّرت القراءة: ' +
+      esc(String((err && err.message) || err)) + '</div>';
+  });
+}
+
+window.__atwadInitPage = function(user){
+  if(!user || user.uid !== ADMIN_UID){
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:Tajawal,sans-serif;">' +
+      'هذا الحساب غير مصرّح له.</div>';
+    return;
+  }
+  rdb = window.db || null;
+  if(!rdb){
+    el('pill').textContent = 'غير متصل';
+    el('pill').className = 'pill off';
+    el('list').innerHTML = '<div class="empty">⛔ لا اتصال بفَيَربيس.</div>';
+    return;
+  }
+  el('pill').textContent = 'متصل';
+
+  el('addBtn').addEventListener('click', openSheet);
+  el('cancelBtn').addEventListener('click', closeSheet);
+  el('saveBtn').addEventListener('click', saveTransfer);
+  el('reloadBtn').addEventListener('click', loadAll);
+  el('ov').addEventListener('click', function(ev){ if(ev.target === el('ov')) closeSheet(); });
+
+  loadAll();
+};
+</script>
+</body>
+</html>
