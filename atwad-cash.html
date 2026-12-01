@@ -184,6 +184,7 @@ function techOf(e){
 function fundName(id){
   if(id === 'cash') return 'النقد عندك';
   if(id === 'bank') return 'حساب البنك';
+  if(id === 'out')  return 'مسحوبات وتسويات';
   for(var i = 0; i < techs.length; i++){ if(techs[i].key === id) return 'عهدة ' + techs[i].name; }
   return id;
 }
@@ -191,9 +192,15 @@ function fundName(id){
 function compute(){
   var s = {
     cIn:0, cOut:0, bIn:0, bOut:0,
-    cashToBank:0, bankToCash:0,
+    cashOut:0, cashIn:0, bankOut:0, bankIn:0,
     per:{}, transfers:[]
   };
+  /* صناديق النقد: «النقد عندك» وعهدُ الفنيين — النقلُ بينها لا يغيّر مجموع النقد */
+  function isCashFund(id){
+    if(id === 'cash') return true;
+    for(var z = 0; z < techs.length; z++){ if(techs[z].key === id) return true; }
+    return false;
+  }
   var i, k, e;
   for(i = 0; i < techs.length; i++){
     s.per[techs[i].key] = { name: techs[i].name, inn:0, out:0, gave:0 };
@@ -222,13 +229,16 @@ function compute(){
       s.transfers.push({ key:k, v:e });
       var a = num(e.amount);
       if(s.per[e.from]) s.per[e.from].gave += a;
-      if(e.to === 'bank' && e.from !== 'bank') s.cashToBank += a;
-      if(e.from === 'bank' && e.to !== 'bank') s.bankToCash += a;
+      var fCash = isCashFund(e.from), tCash = isCashFund(e.to);
+      if(fCash && !tCash) s.cashOut += a;          /* إلى البنك أو إلى المسحوبات */
+      if(!fCash && tCash && e.from === 'bank') s.cashIn += a;
+      if(e.from === 'bank') s.bankOut += a;
+      if(e.to === 'bank' && e.from !== 'bank') s.bankIn += a;
     }
   }
 
-  s.cash = s.cIn - s.cOut - s.cashToBank + s.bankToCash;
-  s.bank = s.bIn - s.bOut + s.cashToBank - s.bankToCash;
+  s.cash = s.cIn - s.cOut - s.cashOut + s.cashIn;
+  s.bank = s.bIn - s.bOut + s.bankIn - s.bankOut;
   return s;
 }
 
@@ -248,12 +258,14 @@ function render(){
   h += cardHtml('c', '💵 النقد — مجموع ما في الأيدي', s.cash, [
     ['قُبِض نقداً', fmt(s.cIn)],
     ['صُرف نقداً', '−' + fmt(s.cOut)],
-    ['أُودع في البنك', '−' + fmt(s.cashToBank)]
+    ['خرج من النقد', '−' + fmt(s.cashOut)],
+    ['دخل النقد', '+' + fmt(s.cashIn)]
   ]);
-  h += cardHtml('b', '🏦 البنك — حساب المؤسسة', s.bank, [
+  h += cardHtml('b', '🏦 البنك — ما وصل تحويلاً', s.bank, [
     ['وصل تحويلاً', fmt(s.bIn)],
     ['صُرف منه', '−' + fmt(s.bOut)],
-    ['أُودع فيه نقداً', '+' + fmt(s.cashToBank)]
+    ['أُودع فيه نقداً', '+' + fmt(s.bankIn)],
+    ['خرج منه', '−' + fmt(s.bankOut)]
   ]);
   for(var i = 0; i < techs.length; i++){
     var p = s.per[techs[i].key];
@@ -318,7 +330,9 @@ function fillFunds(){
   opts += '<option value="cash">النقد عندك</option>';
   opts += '<option value="bank">حساب البنك</option>';
   el('fFrom').innerHTML = opts;
-  el('fTo').innerHTML = '<option value="cash">النقد عندك</option><option value="bank">حساب البنك</option>';
+  el('fTo').innerHTML = '<option value="cash">النقد عندك</option>' +
+    '<option value="bank">حساب البنك</option>' +
+    '<option value="out">مسحوبات وتسويات — يخرج من الدفتر</option>';
 }
 
 function openSheet(){
