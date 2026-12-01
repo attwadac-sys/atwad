@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الضريبة المستحقة — أطواد</title>
+<link rel="icon" href="favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#0A2540;--sky:#38BDF8;--ice:#E2E8F0;--mist:#64748B;--frost:#F8FAFC;
+  --tax:#9333EA;--safe:#059669;--warn:#B45309;--bad:#B91C1C;}
+*{box-sizing:border-box;}
+body{margin:0;background:#F1F5F9;font-family:'Tajawal',sans-serif;color:var(--deep);padding:18px 0 90px;}
+.wrap{max-width:900px;margin:0 auto;
+  padding-left:max(14px,env(safe-area-inset-left,0px));
+  padding-right:max(14px,env(safe-area-inset-right,0px));}
+h1{font-size:23px;margin:0 0 6px;}
+.sub{font-size:13.5px;color:var(--mist);line-height:1.9;margin-bottom:16px;}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+.pill{font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;background:#E0F2FE;color:#075985;}
+.pill.off{background:#FEE2E2;color:#991B1B;}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px;margin-bottom:16px;}
+.card{background:#fff;border:1.5px solid var(--ice);border-radius:16px;padding:16px 17px;border-top-width:4px;}
+.card.t{border-top-color:var(--tax);} .card.s{border-top-color:var(--safe);} .card.w{border-top-color:var(--warn);}
+.card .lbl{font-size:13px;color:var(--mist);font-weight:700;}
+.card .val{font-size:26px;font-weight:800;margin:4px 0 9px;direction:ltr;text-align:right;
+  font-variant-numeric:tabular-nums;}
+.card.t .val{color:var(--tax);} .card.s .val{color:var(--safe);} .card.w .val{color:var(--warn);}
+.card .ln{font-size:12.5px;color:var(--mist);line-height:2;display:flex;justify-content:space-between;
+  border-top:1px dashed var(--ice);padding-top:5px;gap:10px;}
+.card .ln b{font-weight:700;color:var(--deep);direction:ltr;font-variant-numeric:tabular-nums;}
+
+.bar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+.mini{font-family:'Tajawal',sans-serif;font-size:13.5px;font-weight:700;border:1.5px solid var(--ice);
+  border-radius:11px;padding:10px 15px;cursor:pointer;background:#fff;color:var(--deep);}
+.mini.go{background:var(--deep);color:#fff;border-color:var(--deep);}
+.mini:disabled{opacity:.45;cursor:default;}
+.bar label{font-size:12.5px;font-weight:700;color:var(--mist);}
+.bar input[type=date]{font-family:'Tajawal',sans-serif;font-size:13.5px;border:1.5px solid var(--ice);
+  border-radius:11px;padding:9px 11px;direction:ltr;color:var(--deep);background:#fff;}
+
+.note{background:#FFFBEB;border:1.5px solid #FDE68A;border-radius:13px;padding:13px 15px;
+  font-size:13px;line-height:1.95;color:#78350F;margin-bottom:16px;}
+.note.red{background:#FEF2F2;border-color:#FECACA;color:#7F1D1D;}
+
+h2{font-size:17px;margin:22px 0 10px;}
+.q{background:#fff;border:1.5px solid var(--ice);border-radius:14px;padding:13px 15px;margin-bottom:10px;}
+.q.none{background:var(--frost);border-style:dashed;}
+.q .qh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px;}
+.q .qh b{font-size:15.5px;font-weight:800;}
+.q .qh .when{font-size:11.5px;color:var(--mist);}
+.tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap;}
+.tag.cov{background:#ECFDF5;color:#065F46;}
+.tag.out{background:#FEF2F2;color:#991B1B;}
+.tag.soon{background:#EFF6FF;color:#1E40AF;}
+.tag.done{background:#F1F5F9;color:#475569;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;}
+.cell{background:var(--frost);border:1px solid var(--ice);border-radius:10px;padding:8px 10px;}
+.cell span{display:block;font-size:11px;color:var(--mist);font-weight:700;margin-bottom:2px;}
+.cell b{font-size:15px;font-weight:800;direction:ltr;display:block;text-align:right;
+  font-variant-numeric:tabular-nums;}
+.cell.hi{background:#FAF5FF;border-color:#E9D5FF;} .cell.hi b{color:var(--tax);}
+.cell input{width:100%;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:800;border:1.5px solid var(--ice);
+  border-radius:8px;padding:5px 7px;direction:ltr;text-align:right;color:var(--deep);background:#fff;}
+.cell input:focus{outline:none;border-color:var(--sky);}
+.qf{margin-top:9px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mist);}
+.qf input{width:17px;height:17px;}
+.empty{text-align:center;padding:30px 16px;color:var(--mist);font-size:14px;
+  background:#fff;border:1.5px dashed var(--ice);border-radius:14px;}
+.toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--deep);color:#fff;
+  padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:700;z-index:1300;display:none;max-width:90vw;}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="atwad-firebase.js"></script>
+<script src="atwad-auth.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>🧾 الضريبة المستحقة</h1>
+    <span class="pill" id="pill">…</span>
+  </div>
+  <div class="sub">
+    المبالغُ في الدفتر هي ما دفعه العميل — والضريبةُ داخلةٌ فيها نظاماً حتى إن لم تُذكر على الفاتورة.
+    فالضريبةُ المستحقّة عن كلّ ربع = المبيعات × ١٥ ÷ ١١٥.
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="note red" id="initNote">
+    <b>مبادرةُ إلغاء الغرامات تنتهي في ٣١ ديسمبر ٢٠٢٦.</b>
+    من استكمل تسجيله وقدّم إقراراته المتأخّرة وسدّد أصلَ الضريبة — أو قدّم طلبَ تقسيطٍ معتمداً — قبل ذلك التاريخ،
+    سقطت عنه غراماتُ التأخّر في التسجيل والسداد والتقديم وتصحيح الإقرار.
+    والإعفاءُ لا يسقط أصلَ الضريبة، ولا يشمل الإقرارات المستحقّة بعد ٣٠ يونيو ٢٠٢٦.
+    <span id="initDays"></span>
+  </div>
+
+  <div class="bar">
+    <label for="regDate">تاريخ التسجيل في الضريبة</label>
+    <input type="date" id="regDate">
+    <button class="mini" id="copyBtn">📋 نسخ ملخّص للمحاسب</button>
+    <button class="mini" id="reloadBtn">↻ تحديث</button>
+  </div>
+
+  <div class="note">
+    <b>ما يحسبه هذا الجدول وما لا يحسبه.</b>
+    يحسب كلَّ إيرادٍ مسجَّلٍ في النظام بتاريخه — مقبوضاً كان أو آجلاً، لأنّ الضريبة تُستحقّ على البيع لا على التحصيل.
+    ويستثني زياراتَ الضمان المجّانيّة والقيودَ الملغاة والنقلَ بين الصناديق.
+    ولا يحسب بيعاً لم يُسجَّل في النظام أصلاً — فإن كان في ربعٍ ما بيعٌ لم يدخل الدفتر، فالرقمُ أقلُّ من الحقيقة.
+    <br>
+    <b>ضريبةُ المشتريات</b> تُخصم فقط بفاتورةٍ ضريبيّةٍ تحمل الرقمَ الضريبيَّ للبائع — فالرواتبُ لا ضريبةَ فيها،
+    وقطعةُ الغيار بلا فاتورةٍ ضريبيّة لا تُخصم. اكتب ما لديك فاتورةٌ به، لا ما صرفتَه.
+  </div>
+
+  <h2>الأرباع</h2>
+  <div id="list"><div class="empty">يقرأ القيود…</div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="atwad-nav.js"></script>
+<script>
+var ADMIN_UID = 'NU8g25megKefUOBQGvfkVtBOw802';
+var VAT_RATE  = 0.15;
+var REG_DEFAULT = '2023-11-01';
+/* آخرُ إقرارٍ تشمله مبادرة إلغاء الغرامات: ما كان واجبَ التقديم في ٣٠ يونيو ٢٠٢٦ أو قبله */
+var INIT_LAST_DUE = '2026-06-30';
+var INIT_END      = '2026-12-31';
+
+var rdb = null;
+var allTx = {};
+var vatMeta = {};        /* { '2026-Q3': { input:0, filed:false } } */
+var regDate = REG_DEFAULT;
+
+function el(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function fmt(n){ return Number(Math.round(n * 100) / 100).toLocaleString('en-US', {maximumFractionDigits:2}); }
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toast(m){
+  var t = el('toast'); t.textContent = m; t.style.display = 'block';
+  window.setTimeout(function(){ t.style.display = 'none'; }, 3400);
+}
+var AR_Q = ['الأوّل', 'الثاني', 'الثالث', 'الرابع'];
+var AR_MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو',
+              'يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+/* الحالة كما تطبّقها صفحة المالية: المعلّق غير مدفوع، والملغى والمسوّى لا يُحسبان */
+function normStatus(s){
+  var v = String(s || 'مدفوع').trim();
+  return v === 'معلق' ? 'غير مدفوع' : v;
+}
+/* البيعُ الخاضع للضريبة: إيرادٌ بمبلغ، غيرُ ملغيٍّ ولا مسوّى ولا ضمانٍ مجّاني */
+function taxable(e){
+  if(!e || e.type !== 'income') return false;
+  if(e.warrantyRework) return false;
+  var s = normStatus(e.status);
+  if(s === 'ملغي' || s === 'مسوى') return false;
+  return num(e.amount) > 0;
+}
+function collected(e){
+  var s = normStatus(e.status);
+  if(s === 'مدفوع') return num(e.amount);
+  if(s === 'مدفوع جزئياً') return num(e.paidAmount);
+  return 0;
+}
+
+function qidOf(date){
+  var d = String(date || '');
+  if(d.length < 7) return '';
+  var y = d.slice(0, 4), m = parseInt(d.slice(5, 7), 10);
+  if(!(m >= 1 && m <= 12)) return '';
+  return y + '-Q' + String(Math.floor((m - 1) / 3) + 1);
+}
+function qStart(qid){
+  var y = parseInt(qid.slice(0, 4), 10), q = parseInt(qid.slice(6), 10);
+  var m = (q - 1) * 3 + 1;
+  return y + '-' + (m < 10 ? '0' : '') + m + '-01';
+}
+function qEnd(qid){
+  var y = parseInt(qid.slice(0, 4), 10), q = parseInt(qid.slice(6), 10);
+  var m = q * 3;
+  var last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return y + '-' + (m < 10 ? '0' : '') + m + '-' + last;
+}
+/* الإقرارُ والسدادُ يُستحقّان في آخر الشهر التالي لنهاية الربع */
+function qDue(qid){
+  var y = parseInt(qid.slice(0, 4), 10), q = parseInt(qid.slice(6), 10);
+  var m = q * 3 + 1;
+  if(m > 12){ m = 1; y = y + 1; }
+  var last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return y + '-' + (m < 10 ? '0' : '') + m + '-' + last;
+}
+function qLabel(qid){
+  var y = qid.slice(0, 4), q = parseInt(qid.slice(6), 10);
+  return 'الربعُ ' + AR_Q[q - 1] + ' ' + y;
+}
+function qMonths(qid){
+  var q = parseInt(qid.slice(6), 10);
+  return AR_MON[(q - 1) * 3] + ' – ' + AR_MON[(q - 1) * 3 + 2];
+}
+function nextQid(qid){
+  var y = parseInt(qid.slice(0, 4), 10), q = parseInt(qid.slice(6), 10);
+  if(q === 4){ return (y + 1) + '-Q1'; }
+  return y + '-Q' + (q + 1);
+}
+function daysBetween(a, b){
+  var x = new Date(a + 'T00:00:00Z').getTime(), y = new Date(b + 'T00:00:00Z').getTime();
+  return Math.round((y - x) / 86400000);
+}
+
+function compute(){
+  var today = (new Date()).toISOString().slice(0, 10);
+  var firstQ = qidOf(regDate) || qidOf(REG_DEFAULT);
+  var lastQ  = qidOf(today);
+
+  var qs = {}, order = [], qid = firstQ, guard = 0;
+  while(guard < 80){
+    order.push(qid);
+    qs[qid] = { qid:qid, sales:0, got:0, n:0 };
+    if(qid === lastQ) break;
+    qid = nextQid(qid);
+    guard = guard + 1;
+  }
+
+  var pre = { sales:0, n:0 };   /* بيعٌ قبل تاريخ التسجيل — لا ضريبة عليه */
+  var k, e;
+  for(k in allTx){
+    if(!Object.prototype.hasOwnProperty.call(allTx, k)) continue;
+    e = allTx[k] || {};
+    if(!taxable(e)) continue;
+    var d = String(e.date || '');
+    if(d.length < 10) continue;
+    if(d < regDate){ pre.sales += num(e.amount); pre.n = pre.n + 1; continue; }
+    var id = qidOf(d);
+    if(!id || !qs[id]) continue;          /* تاريخٌ بعد اليوم أو خارج المدى */
+    qs[id].sales += num(e.amount);
+    qs[id].got   += collected(e);
+    qs[id].n = qs[id].n + 1;
+  }
+
+  var tot = { sales:0, out:0, inp:0, net:0, covOut:0, covNet:0, unfiled:0 };
+  for(var i = 0; i < order.length; i++){
+    var s = qs[order[i]];
+    var meta = vatMeta[s.qid] || {};
+    s.pre   = s.sales / (1 + VAT_RATE);
+    s.out   = s.sales - s.pre;
+    s.input = num(meta.input);
+    s.net   = s.out - s.input;
+    s.filed = !!meta.filed;
+    s.due   = qDue(s.qid);
+    s.covered = s.due <= INIT_LAST_DUE;
+    tot.sales += s.sales;
+    tot.out   += s.out;
+    tot.inp   += s.input;
+    tot.net   += s.net;
+    if(s.covered){ tot.covOut += s.out; tot.covNet += s.net; }
+    if(!s.filed){ tot.unfiled += s.net; }
+  }
+  return { order:order, qs:qs, tot:tot, pre:pre, today:today };
+}
+
+function cardHtml(cls, lbl, val, lines){
+  var h = '<div class="card ' + cls + '"><div class="lbl">' + lbl + '</div>' +
+          '<div class="val">' + fmt(val) + ' ﷼</div>';
+  for(var i = 0; i < lines.length; i++){
+    h += '<div class="ln"><span>' + lines[i][0] + '</span><b>' + lines[i][1] + '</b></div>';
+  }
+  return h + '</div>';
+}
+
+function render(){
+  /* الجدولُ طويل، وإعادةُ الرسم تُقفز الصفحةَ إلى أعلاها — فنُعيد الموضع بعدها */
+  var keepY = window.pageYOffset || 0;
+  var r = compute();
+  var t = r.tot;
+
+  var h = '';
+  h += cardHtml('t', '🧾 ضريبةُ المبيعات — منذ التسجيل', t.out, [
+    ['المبيعات المسجَّلة', fmt(t.sales)],
+    ['قبل الضريبة', fmt(t.sales - t.out)],
+    ['خُصم بفواتير مشتريات', '−' + fmt(t.inp)],
+    ['الصافي المستحقّ', fmt(t.net)]
+  ]);
+  h += cardHtml('w', '🛡 ما تشمله مبادرةُ الإعفاء', t.covNet, [
+    ['إقراراتٌ استُحقّت حتى ٣٠ يونيو ٢٠٢٦', fmt(t.covOut)],
+    ['خارج المبادرة', fmt(t.net - t.covNet)],
+    ['آخر موعد', '2026-12-31']
+  ]);
+  h += cardHtml('s', '📌 لم تُقدَّم بعد (بحسب تأشيرك)', t.unfiled, [
+    ['أشّرتَ بتقديمه وسداده', fmt(t.net - t.unfiled)],
+    ['مبيعٌ قبل تاريخ التسجيل', fmt(r.pre.sales) + ' ﷼'],
+    ['لا ضريبةَ عليه — قيوده', fmt(r.pre.n)]
+  ]);
+  el('cards').innerHTML = h;
+
+  var left = daysBetween(r.today, INIT_END);
+  el('initDays').innerHTML = (left >= 0)
+    ? '<br><b>بقي ' + left + ' يوماً.</b>'
+    : '<br><b>انقضى الموعد.</b>';
+
+  var host = el('list'), html = '';
+  for(var i = r.order.length - 1; i >= 0; i--){
+    var s = r.qs[r.order[i]];
+    var tag = s.filed ? '<span class="tag done">أُشِّر مقدَّماً</span>'
+            : (s.covered ? '<span class="tag cov">تشمله المبادرة</span>'
+                         : (s.due <= r.today ? '<span class="tag out">مستحقٌّ ولا تشمله المبادرة</span>'
+                                             : '<span class="tag soon">لم يُستحقّ بعد</span>'));
+    if(!s.n){
+      /* ربعٌ بلا قيود: لا معنى لوسم الاستحقاق، فالمعلومةُ الوحيدةُ أنّه فارغ */
+      html += '<div class="q none"><div class="qh"><b>' + qLabel(s.qid) + '</b>' +
+        '<span class="when">' + qMonths(s.qid) + ' · لا قيودَ في النظام</span></div>' +
+        '<div class="cell"><span>تنبيه</span><b style="font-size:12.5px;font-weight:700;text-align:right;direction:rtl;">' +
+        'إن كان في هذا الربع بيعٌ فعليٌّ فلم يُسجَّل — راجع كشفَ البنك</b></div></div>';
+      continue;
+    }
+    html += '<div class="q">' +
+      '<div class="qh"><b>' + qLabel(s.qid) + '</b>' +
+      '<span class="when">' + qMonths(s.qid) + ' · ' + s.n + ' قيداً · الإقرار في ' + s.due + '</span>' +
+      tag + '</div>' +
+      '<div class="grid">' +
+        '<div class="cell"><span>المبيعات</span><b>' + fmt(s.sales) + '</b></div>' +
+        '<div class="cell"><span>قبل الضريبة</span><b>' + fmt(s.pre) + '</b></div>' +
+        '<div class="cell hi"><span>ضريبةُ المبيعات</span><b>' + fmt(s.out) + '</b></div>' +
+        '<div class="cell"><span>ضريبةُ المشتريات</span>' +
+          '<input type="number" inputmode="decimal" min="0" step="0.01" value="' +
+          (s.input ? esc(String(s.input)) : '') + '" placeholder="0" data-in="' + esc(s.qid) + '"></div>' +
+        '<div class="cell hi"><span>الصافي المستحقّ</span><b>' + fmt(s.net) + '</b></div>' +
+        '<div class="cell"><span>منه ما قُبض</span><b>' + fmt(s.got) + '</b></div>' +
+      '</div>' +
+      '<div class="qf"><input type="checkbox" id="f_' + esc(s.qid) + '" data-filed="' + esc(s.qid) + '"' +
+      (s.filed ? ' checked' : '') + '>' +
+      '<label for="f_' + esc(s.qid) + '">قدّمتُ إقرارَ هذا الربع وسدّدته</label></div>' +
+    '</div>';
+  }
+  host.innerHTML = html || '<div class="empty">لا أرباعَ بعد تاريخ التسجيل.</div>';
+
+  var ins = host.querySelectorAll('input[data-in]');
+  for(var a = 0; a < ins.length; a++){ ins[a].addEventListener('change', onInput); }
+  var cbs = host.querySelectorAll('input[data-filed]');
+  for(var b = 0; b < cbs.length; b++){ cbs[b].addEventListener('change', onFiled); }
+
+  window.scrollTo(0, keepY);
+}
+
+function saveMeta(qid, patch){
+  if(!rdb){ toast('⛔ لا اتصال بفَيَربيس'); return; }
+  rdb.ref('settings/vat/quarters/' + qid).update(patch).catch(function(err){
+    console.error('[vat] تعذّر الحفظ:', err);
+    toast('⛔ تعذّر الحفظ: ' + String((err && err.message) || err));
+  });
+}
+function onInput(ev){
+  var qid = ev.currentTarget.getAttribute('data-in');
+  var v = num(ev.currentTarget.value);
+  if(!vatMeta[qid]) vatMeta[qid] = {};
+  vatMeta[qid].input = v;
+  saveMeta(qid, { input: v });
+  render();
+}
+function onFiled(ev){
+  var qid = ev.currentTarget.getAttribute('data-filed');
+  var v = !!ev.currentTarget.checked;
+  if(!vatMeta[qid]) vatMeta[qid] = {};
+  vatMeta[qid].filed = v;
+  saveMeta(qid, { filed: v });
+  render();
+}
+function onRegDate(){
+  var v = el('regDate').value;
+  if(!v) return;
+  regDate = v;
+  if(rdb){
+    rdb.ref('settings/vat/regDate').set(v).catch(function(err){
+      console.error('[vat] تعذّر حفظ التاريخ:', err);
+    });
+  }
+  render();
+}
+
+function copySummary(){
+  var r = compute(), lines = [];
+  lines.push('مؤسسة أطواد لصيانة المكيفات — ملخّص ضريبة القيمة المضافة');
+  lines.push('تاريخ التسجيل: ' + regDate + ' · أُعدّ في ' + r.today);
+  lines.push('المبالغ المسجَّلة شاملةٌ للضريبة — الضريبة = المبلغ × 15 ÷ 115');
+  lines.push('');
+  lines.push('الربع | من | إلى | موعد الإقرار | المبيعات | قبل الضريبة | ضريبة المبيعات | ضريبة المشتريات | الصافي');
+  for(var i = 0; i < r.order.length; i++){
+    var s = r.qs[r.order[i]];
+    lines.push([s.qid, qStart(s.qid), qEnd(s.qid), s.due,
+      fmt(s.sales), fmt(s.pre), fmt(s.out), fmt(s.input), fmt(s.net)].join(' | '));
+  }
+  lines.push('');
+  lines.push('المجموع: مبيعات ' + fmt(r.tot.sales) + ' · ضريبة مبيعات ' + fmt(r.tot.out) +
+             ' · مشتريات ' + fmt(r.tot.inp) + ' · الصافي ' + fmt(r.tot.net));
+  lines.push('ما إقراره مستحقٌّ حتى 2026-06-30 (تشمله مبادرة إلغاء الغرامات): ' + fmt(r.tot.covNet));
+  lines.push('');
+  lines.push('ملاحظة: الأرقام من دفتر النظام فقط، وقد يكون ثَمّ بيعٌ لم يُسجَّل. ضريبة المشتريات مُدخلةٌ يدوياً بفواتير ضريبية.');
+  var txt = lines.join('\n');
+
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.setAttribute('style', 'position:fixed;top:-500px;');
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); }
+  catch(err){ console.error('[vat] تعذّر النسخ:', err); ok = false; }
+  document.body.removeChild(ta);
+  if(ok){ toast('📋 نُسخ الملخّص — الصقه للمحاسب'); }
+  else  { window.prompt('انسخ الملخّص يدوياً:', txt); }
+}
+
+function loadAll(){
+  el('list').innerHTML = '<div class="empty">يقرأ القيود…</div>';
+  rdb.ref('settings/vat').once('value').then(function(sn){
+    var v = sn.val() || {};
+    vatMeta = v.quarters || {};
+    regDate = String(v.regDate || REG_DEFAULT);
+    el('regDate').value = regDate;
+    return rdb.ref('transactions').once('value');
+  }).then(function(snap){
+    allTx = snap.val() || {};
+    render();
+  }).catch(function(err){
+    console.error('[vat] تعذّرت القراءة:', err);
+    el('list').innerHTML = '<div class="empty">⛔ تعذّرت القراءة: ' +
+      esc(String((err && err.message) || err)) + '</div>';
+  });
+}
+
+window.__atwadInitPage = function(user){
+  if(!user || user.uid !== ADMIN_UID){
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:Tajawal,sans-serif;">' +
+      'هذا الحساب غير مصرّح له.</div>';
+    return;
+  }
+  rdb = window.db || null;
+  if(!rdb){
+    el('pill').textContent = 'غير متصل';
+    el('pill').className = 'pill off';
+    el('list').innerHTML = '<div class="empty">⛔ لا اتصال بفَيَربيس.</div>';
+    return;
+  }
+  el('pill').textContent = 'متصل';
+
+  el('regDate').value = REG_DEFAULT;
+  el('regDate').addEventListener('change', onRegDate);
+  el('copyBtn').addEventListener('click', copySummary);
+  el('reloadBtn').addEventListener('click', loadAll);
+
+  loadAll();
+};
+</script>
+</body>
+</html>
