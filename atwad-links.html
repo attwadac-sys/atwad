@@ -238,6 +238,8 @@ footer{text-align:center;font-size:11.5px;color:var(--mist);margin-top:30px;line
     for(var i = 0; i < nodes.length; i++){
       var a = nodes[i];
       if(a.getAttribute('data-nopin')) continue;
+      /* الدالّة تُنفَّذ مرّتين (عند الفتح، ثم عند كشف قسم الإدارة) — فلا نجمةَ مكرّرة */
+      if(a.querySelector('.pin')) continue;
       var href = a.getAttribute('href');
       allItems.push({ href: href, node: a });
       var b = document.createElement('button');
@@ -353,10 +355,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mist);margin-top:30px;line
       });
     }
     firebase.auth().onAuthStateChanged(function(user){
-      if(user && user.uid === ADMIN_UID){
-        allItems = [];
-        openAdmin(user);
-      }
+      if(user && user.uid === ADMIN_UID){ openAdmin(user); }
     });
   }
 
