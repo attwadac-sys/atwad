@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تسجيل الرواتب السابقة — أطواد</title>
+<link rel="icon" href="favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#0A2540;--sky:#38BDF8;--ice:#E2E8F0;--mist:#64748B;--ok:#059669;--bad:#B91C1C;--bank:#2563EB;}
+*{box-sizing:border-box;}
+body{margin:0;background:#F1F5F9;font-family:'Tajawal',sans-serif;color:var(--deep);padding:18px 0 90px;}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px;}
+h1{font-size:22px;margin:0 0 6px;}
+.sub{font-size:13.5px;color:var(--mist);line-height:1.9;margin-bottom:14px;}
+.pill{font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;background:#E0F2FE;color:#075985;}
+.pill.off{background:#FEE2E2;color:#991B1B;}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.box{background:#fff;border:1.5px solid var(--ice);border-radius:15px;padding:14px 16px;margin-bottom:12px;}
+.box h2{font-size:16px;margin:0 0 8px;}
+.ln{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;line-height:2.1;border-bottom:1px dashed var(--ice);}
+.ln:last-child{border-bottom:0;}
+.ln b{direction:ltr;font-variant-numeric:tabular-nums;}
+.note{background:#FFFBEB;border:1.5px solid #FDE68A;border-radius:13px;padding:12px 14px;font-size:13px;line-height:1.95;color:#78350F;margin-bottom:12px;}
+.err{background:#FEF2F2;border:1.5px solid #FECACA;color:#991B1B;border-radius:13px;padding:12px 14px;font-size:13.5px;line-height:1.9;margin-bottom:12px;}
+.good{background:#ECFDF5;border:1.5px solid #A7F3D0;color:#065F46;border-radius:13px;padding:12px 14px;font-size:13.5px;line-height:1.9;margin-bottom:12px;}
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+th,td{padding:8px 6px;border-bottom:1px solid var(--ice);text-align:center;}
+th{font-size:12.5px;color:var(--mist);}
+td.m{font-weight:800;white-space:nowrap;}
+td input[type=number]{width:78px;font-family:'Tajawal',sans-serif;font-size:14px;border:1.5px solid var(--ice);border-radius:8px;padding:5px;text-align:center;direction:ltr;}
+td input[type=checkbox]{width:18px;height:18px;}
+.have{font-size:11.5px;color:var(--ok);font-weight:700;}
+.unk{font-size:11.5px;color:#B45309;font-weight:700;}
+.tot{font-size:20px;font-weight:800;direction:ltr;}
+.btn{font-family:'Tajawal',sans-serif;font-size:15px;font-weight:700;border:0;border-radius:12px;padding:13px 18px;cursor:pointer;background:var(--deep);color:#fff;width:100%;}
+.btn:disabled{opacity:.4;cursor:default;}
+.scroll{overflow-x:auto;}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="atwad-firebase.js"></script>
+<script src="atwad-auth.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>💼 تسجيل الرواتب السابقة</h1>
+    <span class="pill" id="pill">…</span>
+  </div>
+  <div class="sub">
+    تسجّل رواتب كل شهر قيداً مستقلاً تحت «رواتب» (تحويل من البنك عبر مدد)،
+    وتُنقِص «التسوية الافتتاحية» بنفس المجموع — فيبقى رصيد البنك كما هو، وتظهر تكلفة الرواتب في التقارير.
+  </div>
+
+  <div id="msg"></div>
+  <div class="box" id="info"></div>
+
+  <div class="note">
+    راجع الجدول: ✔ يعني سيُسجَّل. الأشهر التي فيها راتب مسجّل من قبل تظهر بالأخضر ولا تُسجَّل مرة ثانية.
+    أزل علامة ✔ عن أي شهر لم يكن فيه الموظف يعمل أو لم يُصرف له راتب، وعدّل المبلغ إن كان فيه خصم.
+    <b>مرجع المبالغ الدقيقة: سجلّ مسيّرات الرواتب في منصة مدد.</b>
+  </div>
+
+  <div class="box scroll"><table id="grid"></table></div>
+
+  <div class="box">
+    <div class="ln"><span>مجموع الرواتب المختارة</span><b class="tot" id="tot">0</b></div>
+    <div class="ln"><span>التسوية الافتتاحية الآن</span><b id="setNow">—</b></div>
+    <div class="ln"><span>التسوية بعد التسجيل</span><b id="setAfter">—</b></div>
+  </div>
+  <div id="warn"></div>
+  <button class="btn" id="apply" disabled>تسجيل الرواتب وتعديل التسوية</button>
+</div>
+
+<script>
+var ADMIN_UID = 'NU8g25megKefUOBQGvfkVtBOw802';
+var STAFF = [
+  { key:'ahmad',   name:'أحمد (الفني)',          amt:2000 },
+  { key:'shuaib',  name:'شعيب',                  amt:1700 },
+  { key:'eng',     name:'المهندس أحمد عبدالله',  amt:2000 }
+];
+var LAST_MONTH = '2026-11';
+
+var rdb = null, allTx = {}, months = [], existing = {}, unknownMonths = {}, settle = null;
+
+function el(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function fmt(n){ return Number(Math.round(n * 100) / 100).toLocaleString('en-US', {maximumFractionDigits:2}); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function monthOf(d){ var s = String(d || ''); return /^\d{4}-\d{2}/.test(s) ? s.slice(0, 7) : ''; }
+function nextMonth(m){
+  var y = parseInt(m.slice(0, 4), 10), mo = parseInt(m.slice(5, 7), 10) + 1;
+  if(mo > 12){ mo = 1; y += 1; }
+  return y + '-' + (mo < 10 ? '0' : '') + mo;
+}
+function lastDay(m){
+  var y = parseInt(m.slice(0, 4), 10), mo = parseInt(m.slice(5, 7), 10);
+  var d = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return m + '-' + (d < 10 ? '0' : '') + d;
+}
+var AR_M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function mName(m){ return AR_M[parseInt(m.slice(5, 7), 10) - 1] + ' ' + m.slice(0, 4); }
+
+/* يحدّد صاحب قيد الراتب من البيان أو الطرف */
+function whoOf(e){
+  if(e.salaryStaff) return e.salaryStaff;
+  var t = (String(e.desc || '') + ' ' + String(e.party || '')).toLowerCase();
+  if(t.indexOf('عبدالله') >= 0 || t.indexOf('عبد الله') >= 0 || t.indexOf('مهندس') >= 0 || t.indexOf('eng') >= 0) return 'eng';
+  if(t.indexOf('شعيب') >= 0 || t.indexOf('shoib') >= 0 || t.indexOf('shuaib') >= 0) return 'shuaib';
+  if(t.indexOf('أحمد') >= 0 || t.indexOf('احمد') >= 0 || t.indexOf('abrar') >= 0 || t.indexOf('ahmad') >= 0) return 'ahmad';
+  return '';
+}
+
+function analyse(){
+  var k, e, first = '';
+  existing = {}; unknownMonths = {}; settle = null;
+  for(k in allTx){
+    if(!Object.prototype.hasOwnProperty.call(allTx, k)) continue;
+    e = allTx[k] || {};
+    var m = monthOf(e.date);
+    if((e.type === 'income' || e.type === 'expense') && m && (!first || m < first)) first = m;
+    if(e.type === 'expense' && String(e.category || '') === 'رواتب' && m){
+      var w = whoOf(e);
+      if(w){ existing[m + '|' + w] = (existing[m + '|' + w] || 0) + num(e.amount); }
+      else { unknownMonths[m] = (unknownMonths[m] || 0) + num(e.amount); }
+    }
+    if(e.type === 'transfer' && e.from === 'bank' && e.to === 'out' &&
+       String(e.desc || '').indexOf('تسوية افتتاحية') >= 0){
+      if(!settle || num(e.amount) > num(settle.v.amount)) settle = { key:k, v:e };
+    }
+  }
+  months = [];
+  if(first){
+    var cur = first;
+    while(cur <= LAST_MONTH){ months.push(cur); cur = nextMonth(cur); }
+  }
+  return first;
+}
+
+function render(){
+  var first = analyse();
+  if(!settle){
+    el('msg').innerHTML = '<div class="err">⛔ لم أجد قيد «التسوية الافتتاحية» (نقل من حساب البنك إلى مسحوبات وتسويات). لا يمكن المتابعة.</div>';
+    el('apply').disabled = true;
+    return;
+  }
+  el('info').innerHTML =
+    '<h2>ما وجدته في النظام</h2>' +
+    '<div class="ln"><span>أقدم قيد دخل أو مصروف</span><b>' + esc(first ? mName(first) : '—') + '</b></div>' +
+    '<div class="ln"><span>عدد الأشهر حتى نوفمبر 2026</span><b>' + months.length + '</b></div>' +
+    '<div class="ln"><span>التسوية الافتتاحية</span><b>' + fmt(num(settle.v.amount)) + ' ﷼ — ' + esc(settle.v.date || '') + '</b></div>';
+
+  var h = '<tr><th>الشهر</th>';
+  var i, j;
+  for(j = 0; j < STAFF.length; j++) h += '<th>' + esc(STAFF[j].name) + '</th>';
+  h += '</tr>';
+  for(i = 0; i < months.length; i++){
+    var m = months[i];
+    h += '<tr><td class="m">' + mName(m) + (unknownMonths[m] ? '<br><span class="unk">رواتب مسجلة بدون اسم: ' + fmt(unknownMonths[m]) + '</span>' : '') + '</td>';
+    for(j = 0; j < STAFF.length; j++){
+      var s = STAFF[j], id = m + '|' + s.key;
+      if(existing[id]){
+        h += '<td><span class="have">✔ مسجّل<br>' + fmt(existing[id]) + '</span></td>';
+      } else {
+        var on = unknownMonths[m] ? '' : ' checked';
+        h += '<td><input type="checkbox" data-id="' + id + '"' + on + '><br>' +
+             '<input type="number" min="0" step="1" data-amt="' + id + '" value="' + s.amt + '"></td>';
+      }
+    }
+    h += '</tr>';
+  }
+  el('grid').innerHTML = h;
+  var ins = el('grid').querySelectorAll('input');
+  for(i = 0; i < ins.length; i++){ ins[i].addEventListener('input', recalc); ins[i].addEventListener('change', recalc); }
+  recalc();
+}
+
+function selected(){
+  var out = [], cbs = el('grid').querySelectorAll('input[type=checkbox]');
+  for(var i = 0; i < cbs.length; i++){
+    if(!cbs[i].checked) continue;
+    var id = cbs[i].getAttribute('data-id');
+    var a = num(el('grid').querySelector('input[data-amt="' + id + '"]').value);
+    if(a > 0) out.push({ id:id, m:id.split('|')[0], staff:id.split('|')[1], amt:a });
+  }
+  return out;
+}
+function staffBy(k){ for(var i = 0; i < STAFF.length; i++){ if(STAFF[i].key === k) return STAFF[i]; } return null; }
+
+function recalc(){
+  var sel = selected(), tot = 0;
+  for(var i = 0; i < sel.length; i++) tot += sel[i].amt;
+  var now = num(settle.v.amount), after = now - tot;
+  el('tot').textContent = fmt(tot) + ' ﷼';
+  el('setNow').textContent = fmt(now) + ' ﷼';
+  el('setAfter').textContent = fmt(after) + ' ﷼';
+  el('setAfter').style.color = after < 0 ? 'var(--bad)' : 'var(--ok)';
+  if(after < 0){
+    el('warn').innerHTML = '<div class="err">⛔ مجموع الرواتب أكبر من التسوية بـ ' + fmt(-after) +
+      ' ﷼. التسوية لا تكفي لكل هذه الأشهر — أزل علامة ✔ عن الأشهر الأقدم (قبل توظيف الموظف أو قبل بداية الحساب) حتى يصير الرقم صفراً أو أكثر.</div>';
+    el('apply').disabled = true;
+  } else {
+    el('warn').innerHTML = '';
+    el('apply').disabled = sel.length === 0;
+  }
+}
+
+function apply(){
+  var sel = selected();
+  if(!sel.length) return;
+  var tot = 0, i;
+  for(i = 0; i < sel.length; i++) tot += sel[i].amt;
+  var now = num(settle.v.amount), after = Math.round((now - tot) * 100) / 100;
+  if(after < 0) return;
+  if(!window.confirm('سيُسجَّل ' + sel.length + ' قيد راتب بمجموع ' + fmt(tot) + ' ﷼، وتصير التسوية ' + fmt(after) + ' ﷼. متابعة؟')) return;
+
+  el('apply').disabled = true;
+  var upd = {}, stamp = new Date().toISOString(), base = Date.now();
+  for(i = 0; i < sel.length; i++){
+    var s = staffBy(sel[i].staff), d = lastDay(sel[i].m);
+    var key = rdb.ref('transactions').push().key;
+    upd[key] = {
+      id: 'F' + String(base + i).slice(-7),
+      type: 'expense', category: 'رواتب', method: 'تحويل', status: 'مدفوع',
+      amount: sel[i].amt, paidAmount: sel[i].amt,
+      payments: [{ id:'P' + (base + i), amount: sel[i].amt, date: d, method:'تحويل', note:'مدد — البنك الأهلي' }],
+      date: d, party: s.name,
+      desc: 'راتب ' + s.name + ' — ' + mName(sel[i].m) + ' (مدد)',
+      salaryMonth: sel[i].m, salaryStaff: s.key, source: 'salary-backfill',
+      createdBy: 'الإدارة', createdAt: stamp
+    };
+  }
+  var hist = settle.v.amountHistory || [];
+  var newHist = [];
+  for(i = 0; i < hist.length; i++) newHist.push(hist[i]);
+  newHist.push({ from: now, to: after, at: stamp, reason: 'فصل رواتب سابقة (' + sel.length + ' قيد) إلى تصنيف رواتب' });
+  upd[settle.key + '/amount'] = after;
+  upd[settle.key + '/amountHistory'] = newHist;
+
+  rdb.ref('transactions').update(upd).then(function(){
+    el('msg').innerHTML = '<div class="good">✅ تم: سُجّل ' + sel.length + ' قيد راتب بمجموع ' + fmt(tot) +
+      ' ﷼، وصارت التسوية الافتتاحية ' + fmt(after) + ' ﷼. رصيد البنك لم يتغيّر.</div>';
+    window.scrollTo(0, 0);
+    return rdb.ref('transactions').once('value');
+  }).then(function(snap){
+    allTx = (snap && snap.val()) || {};
+    render();
+  }).catch(function(err){
+    console.error('[salaries] تعذّرت الكتابة:', err);
+    el('msg').innerHTML = '<div class="err">⛔ تعذّرت الكتابة ولم يُسجَّل شيء: ' + esc(String((err && err.message) || err)) + '</div>';
+    el('apply').disabled = false;
+  });
+}
+
+window.__atwadInitPage = function(user){
+  if(!user || user.uid !== ADMIN_UID){
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:Tajawal,sans-serif;">هذا الحساب غير مصرّح له.</div>';
+    return;
+  }
+  rdb = window.db || null;
+  if(!rdb){ el('pill').textContent = 'غير متصل'; el('pill').className = 'pill off'; return; }
+  el('pill').textContent = 'متصل';
+  el('apply').addEventListener('click', apply);
+  rdb.ref('transactions').once('value').then(function(snap){
+    allTx = snap.val() || {};
+    render();
+  }).catch(function(err){
+    console.error('[salaries] تعذّرت القراءة:', err);
+    el('msg').innerHTML = '<div class="err">⛔ تعذّرت القراءة: ' + esc(String((err && err.message) || err)) + '</div>';
+  });
+};
+</script>
+<script src="atwad-nav.js"></script>
+</body>
+</html>
