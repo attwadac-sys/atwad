@@ -3113,6 +3113,7 @@ function submitBooking(){
     writeBookingImage(pendingBookingKey,bookImageBase64);
 
     writePublicBooking(pendingBookingKey,bookingData,30000).then(function(){
+      notifyTechNewBooking(S);
       document.getElementById('refNum').textContent=ref;
       document.getElementById('waLink').href=waUrl;
       goStep('OK');
@@ -3134,6 +3135,7 @@ function submitBooking(){
       if(pendingBookingKey){
         return confirmBookingAlreadySaved(S.date,pendingBookingKey).then(function(alreadySaved){
           if(alreadySaved){
+            notifyTechNewBooking(S);
             document.getElementById('refNum').textContent=ref;
             document.getElementById('waLink').href=waUrl;
             goStep('OK');
@@ -3164,6 +3166,43 @@ function submitBooking(){
       submitBtn.textContent='✅ إرسال الحجز';
     }
     showToast('❌ تعذر تجهيز الحجز. لم يتم تسجيل الطلب؛ حاول مرة أخرى.');
+  }
+}
+
+/* ============================================================
+   تنبيه الفنّي لحظةَ الحجز — بلا خادم وبلا تدخّل من أحد.
+   يُرسل سطراً إلى موضوع ntfy يشترك فيه جوّال الفنّي، فيرنّ
+   عنده خلال ثوانٍ ولو كانت كلُّ الصفحات مغلقة.
+
+   اسمُ الموضوع مكتوبٌ في هذه الصفحة وهي عامّة، فمن قرأ شيفرتها
+   استطاع الاشتراك فيه. ولهذا لا تُوضع في الرسالة أيُّ بياناتِ
+   عميل — لا اسمَ ولا رقمَ ولا عنوان؛ التفاصيلُ تبقى في صفحة
+   الفنّي المحميّة بتسجيل الدخول.
+
+   sendBeacon لا fetch: الصفحة تنتقل إلى واتساب بعد الحفظ بثانية،
+   وطلبُ fetch يُقطع عند الانتقال بينما يُكمل sendBeacon طريقه.
+   ونصُّ المحتوى text/plain كي لا يحتاج الطلبُ فحصاً مسبقاً.
+   ============================================================ */
+var NTFY_TOPIC = 'atwad-rpc6z77sghgrb09rwe';
+var techAlertSent = false;
+
+function notifyTechNewBooking(st){
+  /* التنبيه إضافةٌ لا شرط: أيُّ فشلٍ هنا لا يمسّ الحجز المحفوظ */
+  if(techAlertSent) return;
+  techAlertSent = true;
+  try {
+    if(!st) return;
+    if(!window.navigator || typeof navigator.sendBeacon !== 'function') return;
+    var body = '🔔 حجز جديد\n' +
+      (st.serviceAr || 'خدمة') + '\n' +
+      fmtDate(st.date) + ' · ' + (st.time || '') + '\n' +
+      'افتح صفحتك لترى التفاصيل';
+    navigator.sendBeacon(
+      'https://ntfy.sh/' + NTFY_TOPIC,
+      new Blob([body], { type: 'text/plain;charset=UTF-8' })
+    );
+  } catch(err) {
+    console.warn('[booking] تعذّر إرسال تنبيه الفنّي:', err && err.message);
   }
 }
 

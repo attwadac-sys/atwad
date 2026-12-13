@@ -1887,6 +1887,90 @@ function techSignOut(){
   });
 }
 
+/* ============================================================
+   جرسُ الحجز الجديد: ينبّه الفنّي لحظةَ وصول الحجز ما دامت
+   صفحتُه مفتوحة — صوتٌ واهتزازٌ وشريطٌ أعلى الشاشة.
+   وما يصله والصفحةُ مغلقة يأتي من تنبيه ntfy على جوّاله.
+
+   لا ننبّه على القديم: child_added يُطلق لكلِّ سجلٍّ موجودٍ عند
+   أوّل اتصال، فنتجاهل ما كان createdAt قبل فتح الصفحة، ونتجاهل
+   ما لا ختمَ وقتٍ له أصلاً.
+   ============================================================ */
+var BELL_SINCE = Date.now() - 120000;   /* مهلةُ دقيقتين لفارق الساعات */
+var bellSeen = {};
+var bellCtx = null;
+
+function bellSound() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    if(!bellCtx) bellCtx = new AC();
+    if(bellCtx.state === 'suspended') bellCtx.resume();
+    [0, 260].forEach(function(delayMs) {
+      var t0  = bellCtx.currentTime + delayMs / 1000;
+      var osc = bellCtx.createOscillator();
+      var g   = bellCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+      osc.connect(g);
+      g.connect(bellCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.25);
+    });
+  } catch(err) {
+    /* المتصفّح قد يمنع الصوت قبل أوّل لمسة — الشريطُ يكفي وحده */
+    console.warn('[technician] تعذّر الصوت:', err && err.message);
+  }
+}
+
+function bellBanner(txt) {
+  var el = document.getElementById('newBookingBell');
+  if(!el) {
+    el = document.createElement('div');
+    el.id = 'newBookingBell';
+    el.setAttribute('style',
+      'position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:3000;' +
+      'max-width:92vw;background:#059669;color:#fff;padding:12px 20px;border-radius:14px;' +
+      'font-family:Tajawal,sans-serif;font-size:14px;font-weight:700;line-height:1.85;' +
+      'white-space:pre-line;text-align:center;cursor:pointer;' +
+      'box-shadow:0 10px 30px rgba(0,0,0,.25);');
+    el.addEventListener('click', function() { el.style.display = 'none'; });
+    document.body.appendChild(el);
+  }
+  el.textContent = txt;          /* نصٌّ لا HTML — لا يمرّ منه وسمٌ من بيانات العميل */
+  el.style.display = 'block';
+}
+
+function startBookingBell() {
+  if(!window.db) return;
+  try {
+    window.db.ref('bookings').limitToLast(15).on('child_added', function(snap) {
+      var k = snap.key;
+      if(bellSeen[k]) return;
+      bellSeen[k] = true;
+      var b = snap.val() || {};
+      var created = Date.parse(b.createdAt || '');
+      if(!created || created < BELL_SINCE) return;
+      bellBanner('🔔 حجز جديد · New booking\n' +
+        String(b.service || '') + '\n' +
+        String(b.date || '') + ' · ' + String(b.time || ''));
+      bellSound();
+      if(navigator.vibrate) {
+        try { navigator.vibrate([200, 100, 200]); }
+        catch(verr) { console.warn('[technician] تعذّر الاهتزاز:', verr && verr.message); }
+      }
+      if(typeof loadAppts === 'function') loadAppts();
+    }, function(err) {
+      console.warn('[technician] جرس الحجوزات متوقّف:', err && err.message);
+    });
+  } catch(err) {
+    console.warn('[technician] تعذّر تشغيل الجرس:', err && err.message);
+  }
+}
+
 window.__atwadInitPage = function(user) {
   console.log("[technician] مسجّل:", user && user.email);
   _acctUser = user || null;
@@ -1899,6 +1983,7 @@ window.__atwadInitPage = function(user) {
   if(typeof syncFromFirebase === "function") syncFromFirebase();
   else if(typeof loadData === "function") loadData();
   loadLastOdometer();
+  startBookingBell();
 };
 
 </script>
