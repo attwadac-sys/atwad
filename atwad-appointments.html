@@ -2618,6 +2618,36 @@ function sendAdminNotification(booking) {
   });
 }
 
+/* ============================================================
+   تنبيه الفنّي على جوّاله عند موعدٍ أنشأته الإدارة — مكالمةٍ
+   هاتفيّة مثلاً. يُرسل إلى موضوع ntfy نفسِه الذي تستعمله صفحة
+   الحجز، فيشترك الفنّي مرّةً واحدةً ويصله كلُّ شيء.
+
+   بلا بياناتِ عميل: اسمُ الموضوع مكتوبٌ في صفحة الحجز العامّة،
+   فالتفاصيلُ تبقى خلف تسجيل الدخول.
+   sendBeacon كي لا يحتاج الطلبُ فحصاً مسبقاً، ولئلّا يُقطع
+   إن انتقلت الصفحة.
+   ============================================================ */
+var NTFY_TOPIC = 'attwad-rpc6z77sghgrb09rwe';
+
+function notifyTechNewAppt(appt) {
+  /* التنبيه إضافةٌ لا شرط: أيُّ فشلٍ هنا لا يمسّ الموعد المحفوظ */
+  try {
+    if(!appt) return;
+    if(!window.navigator || typeof navigator.sendBeacon !== 'function') return;
+    var body = '🔔 موعد جديد\n' +
+      String(appt.service || 'خدمة') + '\n' +
+      String(appt.date || '') + ' · ' + String(appt.time || '') + '\n' +
+      'افتح صفحتك لترى التفاصيل';
+    navigator.sendBeacon(
+      'https://ntfy.sh/' + NTFY_TOPIC,
+      new Blob([body], { type: 'text/plain;charset=UTF-8' })
+    );
+  } catch(err) {
+    console.warn('[appointments] تعذّر إرسال تنبيه الفنّي:', err && err.message);
+  }
+}
+
 // ===== تأكيد واتساب للعميل =====
 function sendWhatsAppConfirmation(appt) {
   if(!appt.phone) return;
@@ -3824,6 +3854,7 @@ function saveAppt(){
         syncCustomerLookup(data, _mapsLinkNew, _latNew, _lngNew);
         showToast('✅ تم إضافة الموعد بنجاح');
         sendAdminNotification(data);
+        notifyTechNewAppt(data);
         closeModal();
         endManualSave();
         offerLeakFollowUp(data);
