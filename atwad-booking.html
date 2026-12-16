@@ -608,8 +608,7 @@ body{font-family:'Tajawal',sans-serif;font-size:16px;background:linear-gradient(
             <option>الأصالة</option><option>المروة</option>
           </optgroup>
           <optgroup label="خيارات أخرى">
-            <option value="__other_north__">حي آخر شمال شارع فلسطين — يحتاج تأكيد</option>
-            <option value="__outside__">حي جنوب شارع فلسطين أو خارج جدة</option>
+            <option value="__other__">حي آخر — غير موجود في القائمة</option>
           </optgroup>
         </select>
         <div class="err-msg" id="e_district">اختر الحي</div>
@@ -622,9 +621,7 @@ body{font-family:'Tajawal',sans-serif;font-size:16px;background:linear-gradient(
 
         <div class="recheck-note" id="districtOtherNote" style="background:#EFF6FF;border-color:#BFDBFE;color:#1E40AF;">
           <strong>ℹ️ حي خارج القائمة</strong><br>
-          نخدم الأحياء الواقعة شمال شارع فلسطين.
-          الحجز الإلكتروني من هذه الأحياء متاح للطلبات من <strong>5 مكيفات فأكثر</strong>،
-          ولما دونها راسلنا على واتساب ونرتّب لك.
+          اكتب اسم حيّك ونحن نخدم جدة كلّها. إن لم نتعرّف على الاسم تواصلنا معك لتأكيد الموقع.
         </div>
         <div class="friday-closed" id="otherNorthMinBox" style="display:none;">
           <div class="icon">📦</div>
@@ -636,9 +633,9 @@ body{font-family:'Tajawal',sans-serif;font-size:16px;background:linear-gradient(
 
       <div class="friday-closed" id="outsideAreaBox">
         <div class="icon">⛔</div>
-        <p>نخدم حالياً شمال جدة<br>من شارع فلسطين شمالاً</p>
+        <p>نخدم حالياً مدينة جدة<br>بجميع أحيائها</p>
         <button type="button" class="friday-wa" onclick="requestAreaApproval()">📲 تواصل معنا للاستفسار</button>
-        <span class="friday-hint">إن كان موقعك قريباً من الحد، راسلنا وسنفيدك</span>
+        <span class="friday-hint">إن كنت خارج جدة، راسلنا وسنفيدك</span>
       </div>
     </div>
     <!-- الموقع الدقيق: لا يُقبل الحجز من اسم المدينة أو رابط عام -->
@@ -2050,8 +2047,8 @@ function selLeak(){
   }
 }
 
-/* أحياء شمال جدة غير المدرجة في القائمة: الحجز الإلكتروني من 5 مكيفات فأكثر */
-var OTHER_NORTH_MIN_UNITS = 5;
+/* النطاق صار جدةَ كلَّها، فلا حدَّ أدنى لحيٍّ خارج القائمة.
+   وآليةُ الحدّ الأدنى باقيةٌ لشريحةٍ تُرفع من «إدارة الأحياء» متى شئت. */
 
 /** الحدّ الأدنى لحيٍّ مدرج — من شريحته في قائمة الأحياء */
 function districtMinUnits(name){
@@ -2386,7 +2383,7 @@ function removeImage(){
   document.getElementById('imgArea').style.borderColor='#E2E8F0';
 }
 
-/** نطاق الخدمة: شمال جدة فقط */
+/** نطاق الخدمة: مدينة جدة كلُّها — كلُّ الأحياء بلا استثناء */
 function onCityChange(){
   var city = document.getElementById('f_city').value;
   var isJeddah = city.indexOf('جدة') !== -1;
@@ -2401,8 +2398,8 @@ function onCityChange(){
 
 function onDistrictChange(){
   var v = document.getElementById('f_district').value;
-  document.getElementById('outsideAreaBox').style.display = (v === '__outside__') ? 'block' : 'none';
-  var isOther = (v === '__other_north__');
+  /* لم يعد ثَمّ حيٌّ خارج النطاق داخل جدة — الصندوق للمدن الأخرى وحدها */
+  var isOther = (v === '__other__');
   document.getElementById('districtOtherNote').className = isOther ? 'recheck-note show' : 'recheck-note';
   var mb = document.getElementById('otherNorthMinBox');
   if(mb) mb.style.display = 'none';
@@ -2481,10 +2478,7 @@ function next2(){
     if(!district){
       document.getElementById('e_district').className='err-msg show';
       ok=false;
-    } else if(district === '__outside__'){
-      document.getElementById('outsideAreaBox').style.display='block';
-      ok=false;
-    } else if(district === '__other_north__'){
+    } else if(district === '__other__'){
       var typed = document.getElementById('f_district_other').value.trim();
       if(typed.length < 2){
         document.getElementById('e_district_other').className='err-msg show';
@@ -2493,9 +2487,8 @@ function next2(){
       } else {
         document.getElementById('e_district_other').className='err-msg';
         document.getElementById('f_district_other').className='';
-        /* حي داخل النطاق لكنه خارج القائمة: الرحلة إليه تستحقّ من 5 مكيفات
-           فأكثر. ما دون ذلك لا يُرفض، بل يُحوّل إلى واتساب لترتيبه يدوياً. */
-        if(!enforceDistrictMinUnits(OTHER_NORTH_MIN_UNITS)) ok=false;
+        /* جدةُ كلُّها داخل النطاق، فحيٌّ خارج القائمة لا شرطَ عليه */
+        enforceDistrictMinUnits(1);
       }
     } else {
       /* حيٌّ مدرج: حدُّه الأدنى من شريحته، لا رقمٌ ثابت — فشريحةُ ما بعد
@@ -2527,8 +2520,8 @@ function next2(){
   if(ok){
     S.name=name;S.phone=phone;S.city=city;S.addr=mapsLink;
     S.source=(document.getElementById('f_source')&&document.getElementById('f_source').value)||'';
-    S.district = (district === '__other_north__')
-      ? document.getElementById('f_district_other').value.trim() + ' (حي خارج القائمة — يحتاج تأكيد)'
+    S.district = (district === '__other__')
+      ? document.getElementById('f_district_other').value.trim() + ' (حي خارج القائمة)'
       : district;
     goStep(3);
   }
@@ -3606,8 +3599,7 @@ function goStep(n){
 (function () {
   var OTHER_GROUP =
     '<optgroup label="خيارات أخرى">' +
-    '<option value="__other_north__">حي آخر شمال شارع فلسطين — يحتاج تأكيد</option>' +
-    '<option value="__outside__">حي جنوب شارع فلسطين أو خارج جدة</option>' +
+    '<option value="__other__">حي آخر — غير موجود في القائمة</option>' +
     '</optgroup>';
 
   function build() {
